@@ -270,8 +270,6 @@ export default function CheckpointScan() {
   ========================================================= */
 
   function addFinding() {
-    if (items.length === 0) return;
-
     setFindings((previous) => [
       ...previous,
       {
@@ -772,7 +770,7 @@ export default function CheckpointScan() {
               type="button"
               className="csi-button csi-button-add"
               onClick={addFinding}
-              disabled={items.length === 0}
+              disabled={saving}
             >
               <Plus size={18} />
               Tambah Temuan Abnormal
