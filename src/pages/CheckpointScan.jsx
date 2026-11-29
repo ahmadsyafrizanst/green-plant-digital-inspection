@@ -772,7 +772,7 @@ export default function CheckpointScan() {
               type="button"
               className="csi-button csi-button-add"
               onClick={addFinding}
-              disabled={items.length === 0}
+              disabled={loading || saving}
             >
               <Plus size={18} />
               Tambah Temuan Abnormal
