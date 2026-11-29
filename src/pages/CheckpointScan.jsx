@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "../lib/supabase";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from "../auth/AuthContext";
 import { submitInspection } from "../lib/inspection";
 
 /* =========================================================
