@@ -446,49 +446,135 @@ export default function CheckpointScan() {
      SUCCESS
   ========================================================= */
 
+  /* =========================================================
+   SUCCESS
+========================================================= */
+
   if (done) {
     return (
-      <div className="csi-page">
-        <div className="csi-success">
-          <div className="csi-success-icon">
-            <CheckCircle2 size={48} />
+      <div className="csi-page csi-success-page">
+        <style>{styles}</style>
+
+        <div className="csi-success-container">
+          {/* SUCCESS HEADER */}
+          <div className="csi-success-top">
+            <div className="csi-success-icon">
+              <CheckCircle2 size={38} strokeWidth={2.2} />
+            </div>
+
+            <span className="csi-success-badge">INSPEKSI TERSIMPAN</span>
+
+            <h2>Inspeksi Berhasil Disimpan!</h2>
+
+            <p>
+              Data inspeksi checkpoint telah berhasil direkam ke dalam sistem
+              Green Plant Digital Inspection.
+            </p>
           </div>
 
-          <h2>Inspeksi Berhasil Disimpan</h2>
-
-          <p>Data inspeksi checkpoint telah berhasil disimpan.</p>
-
-          <div className="csi-success-info">
-            <div>
-              <span>Checkpoint</span>
-              <strong>{checkpoint?.checkpoint_name}</strong>
+          {/* SUMMARY */}
+          <div className="csi-success-summary">
+            <div className="csi-success-summary-heading">
+              <ClipboardCheck size={19} />
+              <div>
+                <strong>Ringkasan Inspeksi</strong>
+                <span>Informasi inspeksi yang baru saja disimpan</span>
+              </div>
             </div>
 
-            <div>
-              <span>Shift</span>
-              <strong>{selectedShift?.shift_name}</strong>
-            </div>
+            <div className="csi-success-info">
+              <div className="csi-success-item">
+                <span>CHECKPOINT</span>
+                <strong>{checkpoint?.checkpoint_name || "-"}</strong>
+                <small>{checkpoint?.checkpoint_code || "-"}</small>
+              </div>
 
-            <div>
-              <span>Jumlah temuan abnormal</span>
-              <strong>{findings.length} temuan</strong>
+              <div className="csi-success-item">
+                <span>AREA</span>
+                <strong>
+                  {checkpoint?.inspection_areas?.area_name || "-"}
+                </strong>
+              </div>
+
+              <div className="csi-success-item">
+                <span>SHIFT</span>
+                <strong>{selectedShift?.shift_name || "-"}</strong>
+                <small>
+                  {selectedShift
+                    ? `${selectedShift.start_time?.slice(0, 5)} - ${selectedShift.end_time?.slice(0, 5)}`
+                    : "-"}
+                </small>
+              </div>
+
+              <div className="csi-success-item">
+                <span>TIM</span>
+                <strong>
+                  {teams.find((team) => String(team.id) === String(teamId))
+                    ?.team_name || "-"}
+                </strong>
+              </div>
             </div>
           </div>
 
-          {findings.length === 0 && (
-            <div className="csi-no-finding">
-              <CheckCircle2 size={18} />
-              Tidak ada temuan abnormal pada inspeksi ini.
+          {/* RESULT */}
+          <div className="csi-success-result">
+            <div className="csi-result-icon">
+              {findings.length === 0 ? (
+                <CheckCircle2 size={23} />
+              ) : (
+                <AlertTriangle size={23} />
+              )}
             </div>
-          )}
 
-          <button
-            type="button"
-            className="csi-button csi-button-primary"
-            onClick={() => navigate("/history")}
-          >
-            Lihat Riwayat Inspeksi
-          </button>
+            <div className="csi-result-content">
+              <span>HASIL PEMERIKSAAN</span>
+
+              <strong>
+                {findings.length === 0
+                  ? "Tidak ditemukan kondisi abnormal"
+                  : `${findings.length} Temuan Abnormal`}
+              </strong>
+
+              <p>
+                {findings.length === 0
+                  ? "Checkpoint dinyatakan tanpa temuan abnormal berdasarkan hasil inspeksi."
+                  : "Temuan abnormal beserta deskripsi dan foto bukti telah direkam."}
+              </p>
+            </div>
+
+            <div className="csi-result-count">
+              <strong>{findings.length}</strong>
+              <span>Temuan</span>
+            </div>
+          </div>
+
+          {/* FOOTER */}
+          <div className="csi-success-footer">
+            <div className="csi-success-footer-note">
+              <CheckCircle2 size={16} />
+              Data inspeksi berhasil disimpan.
+            </div>
+
+            <div className="csi-success-actions">
+              <button
+                type="button"
+                className="csi-button csi-button-secondary"
+                onClick={() => navigate("/scan")}
+              >
+                <ArrowLeft size={17} />
+                Kembali ke Scan
+              </button>
+
+              <button
+                type="button"
+                className="csi-button csi-button-primary"
+                onClick={() => navigate("/history")}
+              >
+                <ClipboardCheck size={17} />
+                Lihat Riwayat Inspeksi
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -1305,55 +1391,318 @@ const styles = `
   cursor: pointer;
 }
 
-.csi-success {
-  max-width: 520px;
-  margin: 70px auto;
-  padding: 35px;
+
+/* =========================================================
+   SUCCESS PAGE - GREEN PLANT
+========================================================= */
+
+.csi-success-page {
+  min-height: 70vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 45px;
+}
+
+.csi-success-container {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid #e5ece7;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(25, 65, 42, 0.07);
+}
+
+/* HEADER */
+
+.csi-success-top {
   text-align: center;
-  background: #fff;
-  border: 1px solid #e5ebe7;
-  border-radius: 18px;
-  box-shadow: 0 5px 25px rgba(30,60,42,.06);
+  padding: 38px 30px 32px;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(91, 166, 111, 0.12),
+      transparent 65%
+    ),
+    #ffffff;
 }
 
 .csi-success-icon {
-  color: #39945a;
-  margin-bottom: 15px;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 17px;
+  color: #27834b;
+  background: #e9f6ed;
+  border: 7px solid #f3faf5;
+  box-shadow: 0 4px 15px rgba(44, 128, 72, 0.09);
 }
 
-.csi-success h2 {
-  color: #294435;
-  font-size: 22px;
+.csi-success-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #edf7ef;
+  color: #287344;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
 }
 
-.csi-success > p {
-  color: #839087;
+.csi-success-top h2 {
+  color: #234432;
+  font-size: 23px;
+  font-weight: 800;
+  margin: 0 0 9px;
+  letter-spacing: -0.4px;
+}
+
+.csi-success-top p {
+  max-width: 430px;
+  margin: 0 auto;
+  color: #829087;
   font-size: 13px;
+  line-height: 1.7;
+}
+
+/* SUMMARY */
+
+.csi-success-summary {
+  margin: 0 25px;
+  padding: 20px;
+  border: 1px solid #e7eee9;
+  border-radius: 13px;
+  background: #ffffff;
+}
+
+.csi-success-summary-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #edf1ee;
+  color: #34764b;
+}
+
+.csi-success-summary-heading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.csi-success-summary-heading strong {
+  color: #304b3a;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.csi-success-summary-heading span {
+  color: #8a968e;
+  font-size: 11px;
 }
 
 .csi-success-info {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 25px;
+  padding-top: 19px;
   text-align: left;
-  gap: 18px;
-  padding: 18px;
-  margin: 22px 0;
-  border-radius: 12px;
-  background: #f5f8f5;
 }
 
-.csi-no-finding {
+.csi-success-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.csi-success-item span {
+  color: #94a097;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.8px;
+}
+
+.csi-success-item strong {
+  color: #344d3d;
+  font-size: 13px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.csi-success-item small {
+  color: #8b978f;
+  font-size: 11px;
+}
+
+/* RESULT */
+
+.csi-success-result {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 20px;
-  padding: 12px;
-  border-radius: 9px;
-  background: #eff8f0;
-  color: #39734f;
-  font-size: 12px;
+  gap: 13px;
+  margin: 18px 25px 0;
+  padding: 16px;
+  border: 1px solid #dceee0;
+  border-radius: 12px;
+  background: #f4faf5;
 }
+
+.csi-result-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #e3f2e7;
+  color: #32804b;
+}
+
+.csi-result-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.csi-result-content > span {
+  display: block;
+  color: #75917c;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+}
+
+.csi-result-content strong {
+  display: block;
+  color: #28643d;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.csi-result-content p {
+  margin: 4px 0 0;
+  color: #849188;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.csi-result-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 55px;
+  padding-left: 13px;
+  border-left: 1px solid #dce9de;
+}
+
+.csi-result-count strong {
+  color: #287344;
+  font-size: 23px;
+  line-height: 1.1;
+}
+
+.csi-result-count span {
+  color: #819087;
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+/* FOOTER */
+
+.csi-success-footer {
+  margin-top: 25px;
+  padding: 18px 25px 23px;
+  border-top: 1px solid #edf1ee;
+}
+
+.csi-success-footer-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #7d8e82;
+  font-size: 11px;
+  margin-bottom: 17px;
+}
+
+.csi-success-footer-note svg {
+  color: #37834f;
+}
+
+.csi-success-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.csi-success-actions .csi-button {
+  min-height: 43px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+  .csi-success-page {
+    padding: 20px 12px;
+    min-height: auto;
+  }
+
+  .csi-success-container {
+    border-radius: 15px;
+  }
+
+  .csi-success-top {
+    padding: 30px 18px 25px;
+  }
+
+  .csi-success-top h2 {
+    font-size: 20px;
+  }
+
+  .csi-success-summary {
+    margin: 0 13px;
+    padding: 16px;
+  }
+
+  .csi-success-info {
+    gap: 17px 12px;
+  }
+
+  .csi-success-result {
+    margin: 14px 13px 0;
+    padding: 13px;
+  }
+
+  .csi-success-footer {
+    padding: 17px 13px;
+  }
+
+  .csi-success-actions {
+    flex-direction: column-reverse;
+  }
+
+  .csi-success-actions .csi-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .csi-success-info {
+    grid-template-columns: 1fr;
+  }
+
+  .csi-result-count {
+    min-width: 45px;
+  }
+}
+
 
 .csi-spin {
   animation: csi-rotate 1s linear infinite;
