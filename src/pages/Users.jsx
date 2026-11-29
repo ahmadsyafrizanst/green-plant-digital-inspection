@@ -27,81 +27,80 @@ export default function Users() {
     load();
   }, []);
 
-async function create(e) {
+  async function create(e) {
     e.preventDefault();
 
     setBusy(true);
     setErr("");
 
     try {
-        const { data, error } = await supabase.functions.invoke(
-            "admin-create-user",
-            {
-                body: {
-                    email: form.email.trim(),
-                    password: form.password,
-                    full_name: form.full_name.trim(),
-                    employee_no: form.employee_no.trim(),
-                    role: form.role,
-                },
-            }
-        );
+      const { data, error } = await supabase.functions.invoke(
+        "admin-create-user",
+        {
+          body: {
+            email: form.email.trim(),
+            password: form.password,
+            full_name: form.full_name.trim(),
+            employee_no: form.employee_no.trim(),
+            role: form.role,
+          },
+        },
+      );
 
-        if (error) {
-            console.error("Edge Function error:", error);
+      if (error) {
+        console.error("Edge Function error:", error);
 
-            let serverMessage = error.message;
+        let serverMessage = error.message;
 
-            // Ambil pesan asli dari response Edge Function
-            if (error.context) {
-                try {
-                    const response = error.context;
+        if (error.context instanceof Response) {
+          try {
+            const responseData = await error.context.clone().json();
 
-                    if (typeof response.json === "function") {
-                        const responseData = await response.json();
+            console.error("Detail response server:", responseData);
 
-                        serverMessage =
-                            responseData.error ||
-                            responseData.message ||
-                            JSON.stringify(responseData);
-                    }
-                } catch (parseError) {
-                    console.error("Gagal membaca response:", parseError);
-                }
-            }
-
-            throw new Error(serverMessage);
+            serverMessage = [
+              responseData.error,
+              responseData.detail,
+              responseData.code ? `Kode: ${responseData.code}` : null,
+            ]
+              .filter(Boolean)
+              .join(" | ");
+          } catch {
+            serverMessage = await error.context.clone().text();
+          }
         }
 
-        if (data?.error) {
-            throw new Error(data.error);
-        }
+        throw new Error(serverMessage);
+      }
 
-        if (!data?.success) {
-            throw new Error("Server tidak mengembalikan status keberhasilan.");
-        }
+      if (data?.error) {
+        throw new Error(data.error);
+      }
 
-        setOpen(false);
+      if (!data?.success) {
+        throw new Error("Server tidak mengembalikan status keberhasilan.");
+      }
 
-        setForm({
-            email: "",
-            password: "",
-            full_name: "",
-            employee_no: "",
-            role: "operator",
-        });
+      setOpen(false);
 
-        await load();
+      setForm({
+        email: "",
+        password: "",
+        full_name: "",
+        employee_no: "",
+        role: "operator",
+      });
 
-        setErr("");
+      await load();
 
+      setErr("");
     } catch (error) {
-        console.error("Gagal membuat pengguna:", error);
-        setErr(error.message || "Gagal membuat akun.");
+      console.error("Gagal membuat pengguna:", error);
+      setErr(error.message || "Gagal membuat akun.");
     } finally {
-        setBusy(false);
+      setBusy(false);
     }
-}
+  }
 
   async function update(row, patch) {
     const { error } = await supabase
