@@ -1,6 +1,6 @@
 -- Contoh data referensi. Jalankan setelah schema.sql.
 insert into public.teams (team_code, team_name) values
-('A', 'Tim A'), ('B', 'Tim B'), ('C', 'Tim C'), ('D', 'Tim D')
+('A', 'Tim A'), ('B', 'Tim B'), ('C', 'Tim C')
 on conflict (team_code) do nothing;
 
 insert into public.shifts (shift_code, shift_name, start_time, end_time) values
@@ -10,15 +10,14 @@ insert into public.shifts (shift_code, shift_name, start_time, end_time) values
 on conflict (shift_code) do nothing;
 
 insert into public.inspection_areas (area_code, area_name) values
-('AREA-CRUSHER', 'Area Crusher'),
-('AREA-CONVEYOR', 'Area Conveyor'),
-('AREA-KNEADER', 'Area Kneader')
+('AREA-LT1', 'Area Lantai 1'),
+('AREA-LT2', 'Area Lantai 2')
 on conflict (area_code) do nothing;
 
 -- Contoh checkpoint dengan QR token acak otomatis.
 insert into public.checkpoints (area_id, checkpoint_code, checkpoint_name, instruction)
 select id, 'GP-001', 'Crusher 1', 'Periksa kondisi motor, bearing, dan kebersihan area.'
-from public.inspection_areas where area_code = 'AREA-CRUSHER'
+from public.inspection_areas where area_code = 'AREA-LT1'
 on conflict (checkpoint_code) do nothing;
 
 insert into public.inspection_items (checkpoint_id, item_code, item_name, sort_order)

@@ -1,59 +1,34 @@
 import { useEffect, useState } from "react";
-import { Activity, AlertTriangle, CheckCircle2, ClipboardList, QrCode, RefreshCw } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, ClipboardList, RefreshCw } from "lucide-react";
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import { supabase } from "../lib/supabase";
-import { useAuth } from "../auth/AuthContext";
-
-export default function Dashboard() {
-  const { profile } = useAuth();
-  const [stats, setStats] = useState({ checkpoints: 0, today: 0, abnormal: 0, teams: 0 });
-  const [recent, setRecent] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
-
-  async function load() {
-    if (!supabase) return;
-    setLoading(true);
-    setMessage("");
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-    const [cp, inspections, abnormal, teams, rows] = await Promise.all([
-      supabase.from("checkpoints").select("id", {count:"exact", head:true}).eq("is_active", true),
-      supabase.from("inspection_headers").select("id", {count:"exact", head:true}).eq("operational_date", today),
-      supabase.from("inspection_details").select("id", {count:"exact", head:true}).eq("result", "abnormal"),
-      supabase.from("teams").select("id", {count:"exact", head:true}).eq("is_active", true),
-      supabase.from("inspection_headers").select("id, operational_date, inspected_at, status, profiles(full_name), teams(team_name), shifts(shift_name), checkpoints(checkpoint_code, checkpoint_name)").order("inspected_at", {ascending:false}).limit(6)
-    ]);
-    const err = cp.error || inspections.error || abnormal.error || teams.error || rows.error;
-    if (err) setMessage(err.message);
-    setStats({checkpoints:cp.count || 0, today:inspections.count || 0, abnormal:abnormal.count || 0, teams:teams.count || 0});
-    setRecent(rows.data || []);
-    setLoading(false);
-  }
-
-  useEffect(() => { load(); }, []);
-
-  const cards = [
-    {label:"Checkpoint Aktif",value:stats.checkpoints,icon:QrCode,tone:"green"},
-    {label:"Inspeksi Hari Ini",value:stats.today,icon:ClipboardList,tone:"blue"},
-    {label:"Temuan Abnormal",value:stats.abnormal,icon:AlertTriangle,tone:"orange"},
-    {label:"Tim Aktif",value:stats.teams,icon:Activity,tone:"purple"}
-  ];
-
-  return <div className="dashboard-page">
-    <div className="page-heading"><div><span className="eyebrow">OVERVIEW</span><h1>Dashboard Inspeksi</h1><p>Selamat datang, {profile?.full_name}. Berikut ringkasan aktivitas Green Plant.</p></div><button className="secondary-button" onClick={load}><RefreshCw size={16}/> Refresh</button></div>
-    {message && <div className="alert-error">{message}</div>}
-    <div className="stats-grid">{cards.map(({label,value,icon:Icon,tone})=><div className="stat-card" key={label}><div className={`stat-icon ${tone}`}><Icon size={20}/></div><div><span>{label}</span><strong>{loading?"—":value}</strong></div></div>)}</div>
-    <div className="content-grid">
-      <section className="panel recent-panel">
-        <div className="panel-heading"><div><h3>Inspeksi Terbaru</h3><p>Aktivitas inspeksi yang baru tercatat</p></div><span className="panel-icon"><ClipboardList size={19}/></span></div>
-        {loading ? <div className="empty-state">Memuat data...</div> : recent.length === 0 ? <div className="empty-state"><CheckCircle2 size={28}/><strong>Belum ada inspeksi</strong><span>Data inspeksi akan muncul setelah operator mengirim checklist.</span></div> :
-          <div className="table-wrap"><table><thead><tr><th>Checkpoint</th><th>Operator</th><th>Tim / Shift</th><th>Waktu</th><th>Status</th></tr></thead><tbody>{recent.map(row=><tr key={row.id}><td><strong>{row.checkpoints?.checkpoint_code || "—"}</strong><small>{row.checkpoints?.checkpoint_name || ""}</small></td><td>{row.profiles?.full_name || "—"}</td><td>{row.teams?.team_name || "—"}<small>{row.shifts?.shift_name || ""}</small></td><td>{new Date(row.inspected_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}</td><td><span className={`status-pill ${row.status}`}>{row.status}</span></td></tr>)}</tbody></table></div>}
-      </section>
-      <section className="panel quick-panel">
-        <div className="panel-heading"><div><h3>Akses Cepat</h3><p>Modul utama aplikasi</p></div></div>
-        <div className="quick-item"><div className="quick-icon"><QrCode size={19}/></div><div><strong>Scan Checkpoint</strong><span>Mulai inspeksi melalui QR Code</span></div></div>
-        <div className="quick-item"><div className="quick-icon"><ClipboardList size={19}/></div><div><strong>Riwayat Inspeksi</strong><span>Lihat pencatatan dan hasil inspeksi</span></div></div>
-        <div className="quick-tip"><AlertTriangle size={17}/><span>Temuan abnormal harus disertai foto bukti dan catatan pemeriksaan.</span></div>
-      </section>
-    </div>
-  </div>;
+export default function Dashboard(){
+ const [stats,setStats]=useState({total:0,abnormal:0,normal:0,checkpoints:0}),[daily,setDaily]=useState([]),[recent,setRecent]=useState([]),[busy,setBusy]=useState(true),[err,setErr]=useState("");
+ async function load(){
+  setBusy(true);setErr("");
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+  const trendStart=new Date(Date.now()-6*86400000).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+  const [{count:total,error:e1},{count:cp},{data:headers,error:e2},{data:latest},{data:trendRows}] = await Promise.all([
+   supabase.from("inspection_headers").select("*",{count:"exact",head:true}).eq("operational_date",today),
+   supabase.from("checkpoints").select("*",{count:"exact",head:true}).eq("is_active",true),
+   supabase.from("inspection_details").select("result,inspection_headers!inner(operational_date)").eq("inspection_headers.operational_date",today),
+   supabase.from("inspection_headers").select("id,operational_date,inspected_at,checkpoints(checkpoint_code,checkpoint_name),teams(team_code),shifts(shift_code),profiles(full_name),inspection_details(result)").order("inspected_at",{ascending:false}).limit(6),
+   supabase.from("inspection_headers").select("operational_date").gte("operational_date",trendStart).order("operational_date")
+  ]);
+  if(e1||e2)setErr((e1||e2).message);
+  const abnormal=(headers||[]).filter(x=>x.result==="abnormal").length,normal=(headers||[]).filter(x=>x.result==="normal").length;
+  setStats({total:total||0,abnormal,normal,checkpoints:cp||0});
+  const byDay={};(trendRows||[]).forEach(x=>{const day=x.operational_date;byDay[day]=(byDay[day]||0)+1;});
+  setDaily(Object.entries(byDay).map(([date,total])=>({date:date.slice(5),total})));
+  setRecent(latest||[]);setBusy(false);
+ }
+ useEffect(()=>{load();},[]);
+ const pie=[{name:"Normal",value:stats.normal,color:"#16845b"},{name:"Abnormal",value:stats.abnormal,color:"#d95b55"}];
+ return <div className="page"><div className="page-heading"><div><span className="eyebrow">OVERVIEW OPERASIONAL</span><h1>Dashboard Monitoring</h1><p>Ringkasan pelaksanaan inspeksi Green Plant hari ini.</p></div><button className="btn-secondary" onClick={load}><RefreshCw size={16}/> Refresh</button></div>
+ {err&&<div className="alert danger">{err}</div>}
+ <div className="stats-grid"><div className="stat-card"><div className="stat-icon green"><ClipboardList/></div><span>Inspeksi hari ini</span><strong>{stats.total}</strong><small>Submit inspeksi</small></div><div className="stat-card"><div className="stat-icon red"><AlertTriangle/></div><span>Temuan abnormal</span><strong>{stats.abnormal}</strong><small>Item abnormal</small></div><div className="stat-card"><div className="stat-icon teal"><CheckCircle2/></div><span>Item normal</span><strong>{stats.normal}</strong><small>Item normal</small></div><div className="stat-card"><div className="stat-icon blue"><Activity/></div><span>Checkpoint aktif</span><strong>{stats.checkpoints}</strong><small>Titik terdaftar</small></div></div>
+ <div className="dashboard-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">AKTIVITAS</span><h2>Inspeksi terbaru</h2></div></div><div className="chart-box"><ResponsiveContainer width="100%" height={250}><BarChart data={daily}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="date"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="total" fill="#16845b" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></section>
+ <section className="panel"><div className="panel-heading"><div><span className="eyebrow">KONDISI ITEM</span><h2>Normal vs abnormal</h2></div></div><div className="chart-box"><ResponsiveContainer width="100%" height={250}><PieChart><Pie data={pie} dataKey="value" nameKey="name" innerRadius={62} outerRadius={90} paddingAngle={4}>{pie.map(x=><Cell key={x.name} fill={x.color}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></div><div className="legend-row"><span><i className="dot green-dot"/> Normal {stats.normal}</span><span><i className="dot red-dot"/> Abnormal {stats.abnormal}</span></div></section></div>
+ <section className="panel"><div className="panel-heading"><div><span className="eyebrow">LIVE FEED</span><h2>Inspeksi terakhir</h2></div></div><div className="table-wrap"><table><thead><tr><th>Waktu</th><th>Checkpoint</th><th>Tim / Shift</th><th>Operator</th><th>Hasil</th></tr></thead><tbody>{recent.map(r=><tr key={r.id}><td>{new Date(r.inspected_at).toLocaleString("id-ID")}</td><td><strong>{r.checkpoints?.checkpoint_code}</strong><small className="table-sub">{r.checkpoints?.checkpoint_name}</small></td><td>{r.teams?.team_code} / {r.shifts?.shift_code}</td><td>{r.profiles?.full_name}</td><td>{(r.inspection_details||[]).filter(x=>x.result==="abnormal").length? <span className="pill danger-pill">Abnormal</span>:<span className="pill success">Normal</span>}</td></tr>)}</tbody></table>{!recent.length&&!busy&&<div className="empty-state">Belum ada inspeksi.</div>}</div></section>
+ </div>
 }
