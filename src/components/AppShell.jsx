@@ -90,6 +90,78 @@ export default function AppShell() {
 
   return (
     <div className="app-shell">
+      <style>{`
+        /* ==============================
+           MOBILE LOGOUT
+        ============================== */
+
+        .topbar-mobile-actions {
+          display: none;
+        }
+
+        .mobile-logout-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 9px 13px;
+          border: 1px solid #fee2e2;
+          border-radius: 9px;
+          background: #fff;
+          color: #dc2626;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all .2s ease;
+          white-space: nowrap;
+        }
+
+        .mobile-logout-button:hover {
+          background: #fef2f2;
+          border-color: #fecaca;
+        }
+
+        .mobile-logout-button:active {
+          transform: scale(.97);
+        }
+
+        @media (max-width: 768px) {
+          .topbar-mobile-actions {
+            display: flex;
+            align-items: center;
+            margin-left: auto;
+            flex-shrink: 0;
+          }
+
+          .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+          }
+
+          .topbar-status {
+            display: none !important;
+          }
+
+          .sidebar-bottom .logout-button {
+            display: none;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .mobile-logout-button {
+            padding: 8px 10px;
+            font-size: 12px;
+          }
+
+          .mobile-logout-button svg {
+            width: 16px;
+            height: 16px;
+          }
+        }
+      `}</style>
+
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">
@@ -183,6 +255,18 @@ export default function AppShell() {
           <div className="topbar-status">
             <span className="online-dot" />
             Sistem aktif
+          </div>
+
+          <div className="topbar-mobile-actions">
+            <button
+              type="button"
+              className="mobile-logout-button"
+              onClick={logout}
+              title="Keluar"
+            >
+              <LogOut size={18} />
+              <span>Keluar</span>
+            </button>
           </div>
         </header>
 
