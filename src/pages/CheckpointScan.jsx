@@ -208,38 +208,6 @@ export default function CheckpointScan() {
   }
 
   // ==========================================
-  // MENDAPATKAN SHIFT BERJALAN
-  // ==========================================
-  function getCurrentShift(shiftsData) {
-    const now = new Date();
-
-    // Waktu lokal perangkat (Indonesia/WIB)
-    const currentHour = now.getHours();
-    const currentMinute = now.getMinutes();
-
-    const currentTime = currentHour * 60 + currentMinute;
-
-    let shiftCode;
-
-    if (currentTime < 450) {
-      // 00:00 - 07:29
-      shiftCode = "1";
-    } else if (currentTime < 960) {
-      // 07:30 - 15:59
-      shiftCode = "2";
-    } else {
-      // 16:00 - 23:59
-      shiftCode = "3";
-    }
-
-    const selected = shiftsData.find(
-      (shift) => String(shift.shift_code) === shiftCode,
-    );
-
-    return selected ? String(selected.id) : "";
-  }
-
-  // ==========================================
   // SIMPAN INSPEKSI
   // ==========================================
   async function save(event) {
