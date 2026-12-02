@@ -216,7 +216,7 @@ export default function History() {
           d.filter((x) => x.result === "normal").length,
           d.filter((x) => x.result === "abnormal").length,
           d.filter((x) => x.result === "not_applicable").length,
-          r.status,
+          getStatusInfo(r.status).label,
           r.operator_note || "",
           abnormalDescriptions,
         ];
@@ -266,6 +266,30 @@ export default function History() {
     return (record.inspection_details || []).filter(
       (x) => x.result === "abnormal",
     ).length;
+  }
+
+  function getStatusInfo(status) {
+    const statuses = {
+      submitted: {
+        label: "Submitted",
+        className: "history-status-submitted",
+      },
+      needs_follow_up: {
+        label: "Perlu Tindak Lanjut",
+        className: "history-status-follow-up",
+      },
+      reviewed: {
+        label: "Reviewed",
+        className: "history-status-reviewed",
+      },
+    };
+
+    return (
+      statuses[status] || {
+        label: status || "-",
+        className: "history-status-default",
+      }
+    );
   }
 
   /* =========================================================
@@ -424,7 +448,17 @@ export default function History() {
                       </td>
 
                       <td>
-                        <span className="pill">{r.status}</span>
+                        {(() => {
+                          const statusInfo = getStatusInfo(r.status);
+
+                          return (
+                            <span
+                              className={`history-status-pill ${statusInfo.className}`}
+                            >
+                              {statusInfo.label}
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       <td>
@@ -667,7 +701,11 @@ export default function History() {
 
                               <div>
                                 <small>Status</small>
-                                <strong>{r.status}</strong>
+                                <strong
+                                  className={getStatusInfo(r.status).className}
+                                >
+                                  {getStatusInfo(r.status).label}
+                                </strong>
                               </div>
                             </div>
                           </div>
@@ -984,6 +1022,41 @@ export default function History() {
 
         .history-spin {
           animation: history-rotate 1s linear infinite;
+        }
+
+        /* =================================
+          HISTORY STATUS BADGE
+        ================================= */
+
+        .history-status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .history-status-submitted {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .history-status-follow-up {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .history-status-reviewed {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .history-status-default {
+            background: #f1f5f9;
+            color: #475569;
         }
 
         @keyframes history-rotate {
